@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Estratek Deployer{% endblock %}
+{% block content %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <section class="lg:col-span-2 space-y-6">
+    <div class="card">
+      <h2 class="text-lg font-semibold mb-4">1. Seleccionar carpeta local</h2>
+      <form method="post" action="{{ url_for('simulate') }}">
+        <label class="label">Carpeta del proyecto (ruta completa en tu Mac)</label>
+        <input name="local_dir" type="text" class="input" placeholder="{{ DEF.LOCAL_ROOT }}" value="{{ DEF.LOCAL_ROOT }}">
+        <p class="muted mt-2">Ejemplo: /Users/oariasz/dev/Flask/bcv_hoy</p>
+
+        <div class="mt-4">
+          <button class="btn btn-ghost" type="submit">Simular (Dry‑run)</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 class="text-lg font-semibold mb-4">2. Configurar parámetros</h2>
+      <form method="post" action="{{ url_for('deploy') }}" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="label">Host SSH</label>
+            <input name="ssh_host" class="input" value="{{ DEF.SSH_HOST }}" disabled>
+          </div>
+          <div>
+            <label class="label">Usuario SSH</label>
+            <input name="ssh_user" class="input" value="{{ DEF.SSH_USER }}" disabled>
+          </div>
+          <div>
+            <label class="label">IP</label>
+            <input name="ssh_ip" class="input" value="{{ DEF.SSH_IP }}" disabled>
+          </div>
+          <div>
+            <label class="label">Target</label>
+            <select name="target" class="input">
+              <option value="api" selected>api (https://api.estratekdata.com/&lt;slug&gt;)</option>
+              <option value="app">app (https://app.estratekdata.com/&lt;slug&gt;)</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">Módulo Flask (sin .py)</label>
+            <input name="module" class="input" placeholder="bcv_hoy">
+          </div>
+          <div>
+            <label class="label">requirements.txt</label>
+            <input name="requirements" class="input" value="requirements.txt">
+          </div>
+          <div>
+            <label class="label">Workers (Gunicorn)</label>
+            <input name="workers" class="input" value="auto">
+          </div>
+          <div>
+            <label class="label">Carpeta local</label>
+            <input name="local_dir" class="input" value="{{ DEF.LOCAL_ROOT }}">
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button class="btn btn-primary" type="submit">Desplegar</button>
+          <button class="btn btn-danger" type="submit" formaction="{{ url_for('clean') }}">Limpiar</button>
+          <label class="inline-flex items-center gap-2 text-sm">
+            <input type="checkbox" name="purge">
+            <span>--purge (borra carpeta en el servidor)</span>
+          </label>
+        </div>
+        <p class="muted mt-2">Los scripts en el servidor validan sintaxis de Apache y hacen backup/rollback.</p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 class="text-lg font-semibold mb-4">3. Panel de logs</h2>
+      <textarea class="textarea" rows="18" readonly>{{ output or "Aquí verás los comandos y su salida en tiempo real." }}</textarea>
+    </div>
+  </section>
+
+  <aside class="space-y-6">
+    <div class="card">
+      <h3 class="font-semibold">Historial</h3>
+      <p class="muted">En esta versión, el historial persistente se añadirá luego (SQLite).</p>
+    </div>
+
+    <div class="card">
+      <h3 class="font-semibold mb-2">Ayuda rápida</h3>
+      <ul class="list-disc ml-6 text-sm space-y-1">
+        <li>Primero ejecuta <strong>Simular</strong> para ver los comandos.</li>
+        <li>Luego usa <strong>Desplegar</strong> para rsync + deploy en <em>etk-web</em>.</li>
+        <li><strong>Limpiar</strong> detiene procesos/ProxyPass y deja listo para redeploy.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+{% endblock %}
