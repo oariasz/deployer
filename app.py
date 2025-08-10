@@ -27,11 +27,13 @@ DEF = {
     "RSYNC_EXCLUDES": os.getenv("RSYNC_EXCLUDES", ".git,node_modules,venv,__pycache__,.DS_Store,*.log"),
 }
 
-def run_cmd(cmd: str):
-    """Run a shell command and capture stdout/stderr safely."""
+def run_cmd(cmd: str, where: str = "local"):
+    """Run a shell command and capture stdout/stderr, printing context prefix."""
+    print(f"[{where}] $ {cmd}")  # <-- visible in your Flask console
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, shell=True, text=True)
     out_lines = []
     for line in proc.stdout:  # type: ignore
+        print(f"[{where}] {line.rstrip()}")  # <-- stream output with prefix
         out_lines.append(line.rstrip())
     proc.wait()
     code = proc.returncode
@@ -127,7 +129,7 @@ def deploy():
     lines = []
     lines.append(f"== {datetime.now().isoformat(timespec='seconds')} — DEPLOY {slug} ==")
     lines.append(f"$ {rsync_cmd}")
-    code1, out1 = run_cmd(rsync_cmd)
+    code1, out1 = run_cmd(rsync_cmd, where="local")
     lines.append(out1 or "(no output)")
     if code1 != 0:
         lines.append(f"✖ rsync failed with code {code1}")
@@ -135,7 +137,7 @@ def deploy():
         return render_template("index.html", DEF=DEF, output="\n".join(lines))
 
     lines.append(f"$ {deploy_cmd}")
-    code2, out2 = run_cmd(deploy_cmd)
+    code2, out2 = run_cmd(deploy_cmd, where="remote")
     lines.append(out2 or "(no output)")
 
     if code2 == 0:
@@ -165,7 +167,7 @@ def clean():
     lines.append(f"== {datetime.now().isoformat(timespec='seconds')} — CLEAN {slug} ==")
     lines.append(f"$ {clean_cmd}")
 
-    code, out = run_cmd(clean_cmd)
+    code, out = run_cmd(clean_cmd, where="remote")
     lines.append(out or "(no output)")
     if code == 0:
         flash("Limpieza completada correctamente.", "success")
